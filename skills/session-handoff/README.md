@@ -37,10 +37,14 @@ Handoff files contain:
 
 | Section | What goes here |
 |---------|---------------|
-| **Session Metadata** | Timestamp, project path, git branch |
-| **Current State Summary** | One-paragraph status snapshot |
-| **Important Context** | Architecture discoveries, blockers, constraints |
+| **Session Metadata** | Timestamp, project path, git branch, commit SHA, working-tree state (auto-captured) |
+| **Completed This Session** | What was finished, tested, or merged |
+| **Current State Summary** | One-paragraph status snapshot, including uncommitted work in progress |
+| **Important Context** | Architecture discoveries, blockers, constraints, environment requirements, user-stated preferences |
+| **What Didn't Work** | Failed approaches and why, so the next agent doesn't repeat them |
 | **Immediate Next Steps** | Ordered action items for the next agent |
+| **Suggested Skills** | Skills the next agent should invoke for the remaining work |
+| **How to Verify** | Commands and expected results that prove the current state works |
 | **Decisions Made** | Key decisions and their rationale |
 | **Critical Files** | Project-relative paths to files that matter |
 

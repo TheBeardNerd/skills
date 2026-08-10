@@ -3,6 +3,8 @@
 1. Confirm you are in the intended project directory.
 2. Read the newest relevant handoff completely before acting.
 3. Run the freshness check when the helper script is available.
-4. Verify the current branch or filesystem state still matches the handoff.
+4. Verify the current branch and commit match the handoff's `Session Metadata`; if the repo has moved, review `git log <handoff-commit>..HEAD` before trusting the handoff's state description.
 5. Check whether referenced files and blockers still exist, using project-relative paths by default.
-6. Start from `Immediate Next Steps` item 1 unless the user redirects.
+6. Run the commands in `How to Verify` and confirm the expected results before making changes.
+7. Read `What Didn't Work` before proposing an approach — do not retry abandoned approaches without new information.
+8. Start from `Immediate Next Steps` item 1 unless the user redirects.

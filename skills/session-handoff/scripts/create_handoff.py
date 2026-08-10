@@ -8,23 +8,41 @@ from datetime import datetime
 from pathlib import Path
 
 
-DEFAULT_TEMPLATE = """# Handoff: [TASK_TITLE]\n\n## Session Metadata\n- Created: [TIMESTAMP]\n- Project: [PROJECT_PATH]\n- Branch: [GIT_BRANCH]\n\n## Current State Summary\n[TODO: summarize the current state]\n\n## Important Context\n[TODO: capture the critical context]\n\n## Immediate Next Steps\n1. [TODO: first next step]\n\n## Decisions Made\n- [TODO: key decision]\n\n## Critical Files\n- [TODO: path]: why it matters\n"""
+DEFAULT_TEMPLATE = """# Handoff: [TASK_TITLE]\n\n## Session Metadata\n- Created: [TIMESTAMP]\n- Project: [PROJECT_PATH]\n- Branch: [GIT_BRANCH]\n- Commit: [GIT_COMMIT]\n- Working tree: [GIT_STATUS]\n\n## Completed This Session\n- [TODO: what was finished]\n\n## Current State Summary\n[TODO: summarize the current state]\n\n## Important Context\n[TODO: capture the critical context]\n\n## What Didn't Work\n- [TODO: failed approaches and why, or "None attempted"]\n\n## Immediate Next Steps\n1. [TODO: first next step]\n\n## Suggested Skills\n- [TODO: skills to invoke, or "None"]\n\n## How to Verify\n- [TODO: command and expected result]\n\n## Decisions Made\n- [TODO: key decision]\n\n## Critical Files\n- [TODO: path]: why it matters\n"""
 
 
-def detect_branch(project: Path) -> str:
+def run_git(project: Path, *args: str) -> str | None:
     try:
         result = subprocess.run(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            ["git", *args],
             cwd=project,
             text=True,
             capture_output=True,
             check=False,
         )
     except FileNotFoundError:
-        return "(no git branch)"
+        return None
     if result.returncode == 0:
         return result.stdout.strip()
-    return "(no git branch)"
+    return None
+
+
+def detect_branch(project: Path) -> str:
+    return run_git(project, "rev-parse", "--abbrev-ref", "HEAD") or "(no git branch)"
+
+
+def detect_commit(project: Path) -> str:
+    return run_git(project, "rev-parse", "--short", "HEAD") or "(no commit)"
+
+
+def detect_status(project: Path) -> str:
+    status = run_git(project, "status", "--porcelain")
+    if status is None:
+        return "(no git status)"
+    if not status:
+        return "clean"
+    dirty = [line for line in status.splitlines() if line.strip()]
+    return f"dirty ({len(dirty)} uncommitted change{'s' if len(dirty) != 1 else ''})"
 
 
 def sanitize_slug(slug: str) -> str:
@@ -59,6 +77,8 @@ def main() -> int:
         .replace("[TIMESTAMP]", timestamp)
         .replace("[PROJECT_PATH]", str(project))
         .replace("[GIT_BRANCH]", detect_branch(project))
+        .replace("[GIT_COMMIT]", detect_commit(project))
+        .replace("[GIT_STATUS]", detect_status(project))
     )
     handoff_file.write_text(handoff_text)
     print(handoff_file)

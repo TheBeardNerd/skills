@@ -159,14 +159,26 @@ class SessionHandoffScriptTests(unittest.TestCase):
                     """\
                     # Handoff
 
+                    ## Completed This Session
+                    - Reviewed the skill.
+
                     ## Current State Summary
                     Ready to resume.
 
                     ## Important Context
                     Uses project-local handoffs.
 
+                    ## What Didn't Work
+                    - None attempted.
+
                     ## Immediate Next Steps
                     1. Run the tests.
+
+                    ## Suggested Skills
+                    - None.
+
+                    ## How to Verify
+                    - `python3 -m unittest` passes.
 
                     ## Decisions Made
                     - Store files in `.ai/handoffs/`.
@@ -243,6 +255,32 @@ class SessionHandoffScriptTests(unittest.TestCase):
             result = run_script("create_handoff.py", "nogit", cwd=project)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(".ai/handoffs", result.stdout)
+            handoff_text = next((project / ".ai" / "handoffs").glob("*.md")).read_text()
+            self.assertIn("- Commit: (no commit)", handoff_text)
+            self.assertIn("- Working tree: (no git status)", handoff_text)
+
+    def test_create_handoff_captures_git_commit_and_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+            subprocess.run(
+                ["git", "-c", "user.email=t@example.com", "-c", "user.name=Test", "commit", "-q", "--allow-empty", "-m", "init"],
+                cwd=project,
+                check=True,
+            )
+            (project / "untracked.txt").write_text("wip\n")
+            result = run_script("create_handoff.py", "gitmeta", cwd=project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            handoff_text = next((project / ".ai" / "handoffs").glob("*.md")).read_text()
+            commit = subprocess.run(
+                ["git", "rev-parse", "--short", "HEAD"],
+                cwd=project,
+                text=True,
+                capture_output=True,
+                check=True,
+            ).stdout.strip()
+            self.assertIn(f"- Commit: {commit}", handoff_text)
+            self.assertIn("- Working tree: dirty (1 uncommitted change)", handoff_text)
 
 
 if __name__ == "__main__":

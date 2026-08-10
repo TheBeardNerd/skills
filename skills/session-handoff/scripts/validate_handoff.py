@@ -10,7 +10,10 @@ REQUIRED_SECTIONS = [
     "Completed This Session",
     "Current State Summary",
     "Important Context",
+    "What Didn't Work",
     "Immediate Next Steps",
+    "Suggested Skills",
+    "How to Verify",
     "Decisions Made",
     "Critical Files",
 ]
