@@ -1,5 +1,7 @@
 # Handoff: [TASK_TITLE]
 
+> Snapshot as of [TIMESTAMP]. Every claim below was true when written but may have moved on: check branches, PRs, issues, and the working tree before acting on it.
+>
 > Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs) — reference them by path or URL instead.
 
 ## Session Metadata
@@ -8,6 +10,7 @@
 - Branch: [GIT_BRANCH]
 - Commit: [GIT_COMMIT]
 - Working tree: [GIT_STATUS]
+- Next session focus: [NEXT_SESSION_FOCUS]
 
 ## Completed This Session
 - [TODO: list what was finished, tested, or merged]
@@ -20,6 +23,9 @@
 - [TODO: Capture blockers, risks, and constraints the next agent must know.]
 - [TODO: Note environment requirements — env vars, running services, tool versions — or "None".]
 - [TODO: Record instructions or preferences the user stated during the session — or "None".]
+
+## Unverified Assumptions
+- [TODO: things believed but not checked this session (e.g. "the staging DB is already migrated"), each with how to confirm it — or "None".]
 
 ## What Didn't Work
 - [TODO: approaches tried and abandoned, with the reason each failed, so the next agent does not repeat them — or "None attempted".]

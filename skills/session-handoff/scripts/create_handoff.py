@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 
-DEFAULT_TEMPLATE = """# Handoff: [TASK_TITLE]\n\n## Session Metadata\n- Created: [TIMESTAMP]\n- Project: [PROJECT_PATH]\n- Branch: [GIT_BRANCH]\n- Commit: [GIT_COMMIT]\n- Working tree: [GIT_STATUS]\n\n## Completed This Session\n- [TODO: what was finished]\n\n## Current State Summary\n[TODO: summarize the current state]\n\n## Important Context\n[TODO: capture the critical context]\n\n## What Didn't Work\n- [TODO: failed approaches and why, or "None attempted"]\n\n## Immediate Next Steps\n1. [TODO: first next step]\n\n## Suggested Skills\n- [TODO: skills to invoke, or "None"]\n\n## How to Verify\n- [TODO: command and expected result]\n\n## Decisions Made\n- [TODO: key decision]\n\n## Critical Files\n- [TODO: path]: why it matters\n"""
+DEFAULT_TEMPLATE = """# Handoff: [TASK_TITLE]\n\n> Snapshot as of [TIMESTAMP]. Every claim below was true when written but may have moved on: check branches, PRs, issues, and the working tree before acting on it.\n\n## Session Metadata\n- Created: [TIMESTAMP]\n- Project: [PROJECT_PATH]\n- Branch: [GIT_BRANCH]\n- Commit: [GIT_COMMIT]\n- Working tree: [GIT_STATUS]\n- Next session focus: [NEXT_SESSION_FOCUS]\n\n## Completed This Session\n- [TODO: what was finished]\n\n## Current State Summary\n[TODO: summarize the current state]\n\n## Important Context\n[TODO: capture the critical context]\n\n## Unverified Assumptions\n- [TODO: unchecked beliefs and how to confirm them, or "None"]\n\n## What Didn't Work\n- [TODO: failed approaches and why, or "None attempted"]\n\n## Immediate Next Steps\n1. [TODO: first next step]\n\n## Suggested Skills\n- [TODO: skills to invoke, or "None"]\n\n## How to Verify\n- [TODO: command and expected result]\n\n## Decisions Made\n- [TODO: key decision]\n\n## Critical Files\n- [TODO: path]: why it matters\n"""
 
 
 def run_git(project: Path, *args: str) -> str | None:
@@ -62,11 +62,23 @@ def load_template() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("slug")
+    parser.add_argument(
+        "--purpose",
+        default="",
+        help="What the next session will focus on; recorded so the handoff can be tailored to it",
+    )
     args = parser.parse_args()
 
     project = Path.cwd()
     handoff_dir = project / ".ai" / "handoffs"
+    created_dir = not handoff_dir.exists()
     handoff_dir.mkdir(parents=True, exist_ok=True)
+    if created_dir:
+        # Keep handoffs out of git by default, without touching the project's own
+        # .gitignore. Only written on first creation, so deleting it opts in for good.
+        (handoff_dir / ".gitignore").write_text(
+            "# Handoffs are local, in-flight notes. Delete this file to commit them.\n*\n"
+        )
     slug = sanitize_slug(args.slug)
 
     timestamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
@@ -79,6 +91,8 @@ def main() -> int:
         .replace("[GIT_BRANCH]", detect_branch(project))
         .replace("[GIT_COMMIT]", detect_commit(project))
         .replace("[GIT_STATUS]", detect_status(project))
+        # Last, so user-supplied text is never itself treated as a placeholder.
+        .replace("[NEXT_SESSION_FOCUS]", args.purpose.strip() or "(not specified)")
     )
     handoff_file.write_text(handoff_text)
     print(handoff_file)

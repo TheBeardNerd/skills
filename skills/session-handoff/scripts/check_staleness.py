@@ -3,12 +3,65 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 from pathlib import Path
 
 
 ANY_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+.+$")
 CRITICAL_FILES_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+Critical Files\s*$", re.IGNORECASE)
 FILE_BULLET = re.compile(r"^\s*[-*]\s+`([^`]+)`(?:\s*:.*)?$")
+METADATA_COMMIT = re.compile(r"^\s*-\s+Commit:\s*([0-9a-f]{4,40})\s*$", re.MULTILINE)
+METADATA_BRANCH = re.compile(r"^\s*-\s+Branch:\s*(\S+)\s*$", re.MULTILINE)
+
+
+def run_git(project: Path, *args: str) -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", *args], cwd=project, text=True, capture_output=True, check=False
+        )
+    except FileNotFoundError:
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def report_git_drift(text: str, project: Path) -> None:
+    """Print how far the repo has moved since the handoff. Informational only."""
+    commit_match = METADATA_COMMIT.search(text)
+    if not commit_match or run_git(project, "rev-parse", "--git-dir") is None:
+        return
+
+    handoff_commit = commit_match.group(1)
+    branch_match = METADATA_BRANCH.search(text)
+    current_branch = run_git(project, "rev-parse", "--abbrev-ref", "HEAD")
+    if branch_match and current_branch and branch_match.group(1) != current_branch:
+        print(f"DRIFT: on branch {current_branch}, handoff was written on {branch_match.group(1)}")
+
+    if run_git(project, "cat-file", "-e", f"{handoff_commit}^{{commit}}") is None:
+        print(f"DRIFT: handoff commit {handoff_commit} not found (rebased, or a different clone?)")
+        return
+
+    head_sha = run_git(project, "rev-parse", "HEAD")
+    handoff_sha = run_git(project, "rev-parse", f"{handoff_commit}^{{commit}}")
+    if head_sha and head_sha == handoff_sha:
+        print(f"GIT: HEAD matches handoff commit {handoff_commit}")
+        return
+
+    counts = run_git(project, "rev-list", "--left-right", "--count", f"{handoff_commit}...HEAD")
+    if not counts:
+        return
+    behind, ahead = (int(n) for n in counts.split())
+    if ahead and behind:
+        print(
+            f"DRIFT: history diverged from handoff commit {handoff_commit} "
+            f"({ahead} new, {behind} missing); compare `git log {handoff_commit}...HEAD` before trusting its state"
+        )
+    elif ahead:
+        print(f"DRIFT: {ahead} commit(s) since handoff; review `git log {handoff_commit}..HEAD` before trusting its state")
+    elif behind:
+        print(
+            f"DRIFT: HEAD is {behind} commit(s) behind handoff commit {handoff_commit}; "
+            "pull or check out the handoff's branch before continuing"
+        )
 
 
 def extract_critical_file_refs(text: str) -> list[str]:
@@ -52,6 +105,8 @@ def main() -> int:
     except Exception as e:
         print(f"FAIL: Cannot read file: {e}")
         return 1
+
+    report_git_drift(text, project)
 
     missing: list[str] = []
     blocked_absolute: list[str] = []
