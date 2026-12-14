@@ -441,6 +441,33 @@ class SessionHandoffScriptTests(unittest.TestCase):
             self.assertIn("DRIFT: 2 commit(s) since handoff", result.stdout)
             self.assertIn(f"git log {sha}..HEAD", result.stdout)
 
+    def test_create_handoff_keeps_new_handoff_dir_out_of_git(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            init_repo(project)
+            result = run_script("create_handoff.py", "ignored", cwd=project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((project / ".ai" / "handoffs" / ".gitignore").read_text().splitlines()[-1], "*")
+            self.assertEqual(git(project, "status", "--porcelain"), "")
+            text = Path(result.stdout.strip()).read_text()
+            self.assertIn("- Working tree: clean", text)
+
+    def test_create_handoff_does_not_recreate_deleted_gitignore(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            run_script("create_handoff.py", "first", cwd=project)
+            gitignore = project / ".ai" / "handoffs" / ".gitignore"
+            gitignore.unlink()
+            run_script("create_handoff.py", "second", cwd=project)
+            self.assertFalse(gitignore.exists())
+
+    def test_create_handoff_leaves_existing_handoff_dir_alone(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / ".ai" / "handoffs").mkdir(parents=True)
+            run_script("create_handoff.py", "existing", cwd=project)
+            self.assertFalse((project / ".ai" / "handoffs" / ".gitignore").exists())
+
     def test_check_staleness_reports_head_behind_handoff(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)

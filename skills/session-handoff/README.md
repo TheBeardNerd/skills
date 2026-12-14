@@ -33,6 +33,10 @@ The agent will also proactively suggest creating a handoff after substantial wor
 
 The agent runs `create_handoff.py <slug> [--purpose "..."]`, which scaffolds a timestamped markdown file at `.ai/handoffs/<timestamp>-<slug>.md` inside your project. The agent then fills in all required sections and validates the document before reporting back.
 
+Handoffs are kept out of git by default: when `create_handoff.py` first creates `.ai/handoffs/`, it adds a `.gitignore` there containing `*`. Your project's own `.gitignore` is not touched. To commit handoffs in a project (for example, to resume on another machine), delete `.ai/handoffs/.gitignore`; it is not re-created. Note that a committed handoff adds a commit after the one it records, so `check_staleness.py` will report that one commit as drift.
+
+The agent commits finished work before writing the handoff, asks first if you are on the default branch, and never pushes on its own; it offers to.
+
 Handoff files contain:
 
 | Section | What goes here |

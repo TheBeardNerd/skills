@@ -20,8 +20,11 @@ Create or resume project-local handoff documents so a fresh agent can continue w
 ## CREATE Workflow
 
 1. Use `.ai/handoffs/` in the active project.
-2. Set `SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/session-handoff}"`.
-3. Commit all pending changes first: `git add <changed-files> && git commit -m "<summary>"` then `git push`. This ensures the handoff's auto-captured commit SHA and working-tree state reflect the final session state.
+2. Set `SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/session-handoff}"; [ -d "$SKILL_DIR" ] || SKILL_DIR="$HOME/.agents/skills/session-handoff"`.
+3. Commit finished work first (`git add <changed-files> && git commit -m "<summary>"`) so the auto-captured commit SHA reflects it.
+   - On the default branch (`main`/`master`), ask the user before committing there.
+   - Leave work in progress uncommitted when committing it would be wrong; the handoff records the dirty working tree, and `Current State Summary` should describe it.
+   - Do not push. Offer to push in the final report.
 4. Run `python3 "$SKILL_DIR/scripts/create_handoff.py" <slug>`, adding `--purpose "<what the next session will focus on>"` when the user has said what comes next. Session metadata (branch, commit, working-tree state, focus) is filled in automatically. With a purpose, keep the reasoning and context that bear on that focus and cut what doesn't.
 5. Fill in the required sections from [Handoff Template](./templates/handoff-template.md), using project-relative paths in `Critical Files`. Prioritize the information a fresh agent cannot recover from the repo:
    - **What Didn't Work**: every approach tried and abandoned, with the reason — this is the most expensive knowledge to lose.
@@ -33,11 +36,11 @@ Create or resume project-local handoff documents so a fresh agent can continue w
    - Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs) — reference them by path or URL instead.
    - Redact secrets and personal information (API keys, tokens, passwords, connection strings, customer data) as `[REDACTED]`. The validator only catches common token formats, so check by hand too.
 6. Run `python3 "$SKILL_DIR/scripts/validate_handoff.py" <handoff-file>`.
-7. Report the saved path, validation result, and first next step.
+7. Report the saved path, validation result, and first next step, and offer to push if the branch has unpushed commits. New `.ai/handoffs/` folders get a `.gitignore` that keeps handoffs out of git; if the user wants them committed, delete that file.
 
 ## RESUME Workflow
 
-1. Set `SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/session-handoff}"`.
+1. Set `SKILL_DIR="${SKILL_DIR:-$HOME/.claude/skills/session-handoff}"; [ -d "$SKILL_DIR" ] || SKILL_DIR="$HOME/.agents/skills/session-handoff"`.
 2. Run `python3 "$SKILL_DIR/scripts/list_handoffs.py"`.
 3. Read the most relevant handoff completely.
 4. Run `python3 "$SKILL_DIR/scripts/check_staleness.py" <handoff-file>` (add `--fail-on-stale` for strict automation gates). It reports missing Critical Files and, in a git repo, `DRIFT` when the branch differs or HEAD is ahead of, behind, or diverged from the handoff commit. Absolute paths are blocked by default; use `--allow-absolute-paths` only when intentionally needed.

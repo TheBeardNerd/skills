@@ -71,7 +71,14 @@ def main() -> int:
 
     project = Path.cwd()
     handoff_dir = project / ".ai" / "handoffs"
+    created_dir = not handoff_dir.exists()
     handoff_dir.mkdir(parents=True, exist_ok=True)
+    if created_dir:
+        # Keep handoffs out of git by default, without touching the project's own
+        # .gitignore. Only written on first creation, so deleting it opts in for good.
+        (handoff_dir / ".gitignore").write_text(
+            "# Handoffs are local, in-flight notes. Delete this file to commit them.\n*\n"
+        )
     slug = sanitize_slug(args.slug)
 
     timestamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
