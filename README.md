@@ -1,15 +1,15 @@
 # skills
 
-A collection of installable [Agent Skills](https://www.anthropic.com/engineering)
+A collection of installable [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)
 for Claude. Each skill lives in its own directory under `skills/` with a `SKILL.md`,
-supporting files, and an evals trio.
+a README, a `package.json`, and an evals trio, plus whatever supporting files it needs.
 
 ## Available skills
 
 | Skill | What it does |
 |-------|--------------|
 | [skill-builder](skills/skill-builder) | Meta-skill that decides the correct structure for a new skill and builds it — scaffolds, populates, and enforces a hard validation gate before it's done. |
-| [agent-builder](skills/agent-builder) | Decides the correct structure of an AI agent (workflow vs. agent, and which pattern) and scaffolds a complete, runnable Claude-native agent — deterministic tool-use loop, tools, guardrails, and a hard validation gate. |
+| [agent-builder](skills/agent-builder) | Decides whether a job wants a Claude Code subagent (vs. a skill, hook, or CLAUDE.md) and which topology, then scaffolds a native `.claude/agents/<name>.md` subagent (system prompt, tool permissions, model) plus a design blueprint, behind a hard validation gate. |
 | [csv-to-markdown](skills/csv-to-markdown) | Converts CSV data into a GitHub-flavored Markdown table, handling quoted fields, embedded commas/newlines, and pipe characters. |
 | [session-handoff](skills/session-handoff) | Creates and resumes project-local session handoffs so a fresh agent can pick up exactly where the last one left off. |
 | [clarify](skills/clarify) | Sharpens vague or low-effort prompts before work begins — interviews with structured questions, rewrites the request, confirms, then proceeds. Pairs with a `UserPromptSubmit` hook that triggers it only on genuinely ambiguous prompts. |
@@ -22,7 +22,9 @@ Install any skill straight from this repo:
 npx skills add https://github.com/TheBeardNerd/skills --skill <name>
 ```
 
-Add `-y` for a non-interactive install. For example:
+Skills install into the current project by default; add `-g` to install globally, or
+`-y` for a non-interactive install. Run with `--list` to see every skill in the repo.
+For example:
 
 ```bash
 npx skills add https://github.com/TheBeardNerd/skills --skill skill-builder
@@ -36,24 +38,28 @@ skills/
     SKILL.md          # frontmatter (name, description) + operating procedure
     README.md         # install + usage
     package.json      # @twc/<name>-skill
-    references/       # on-demand depth (progressive disclosure)
-    scripts/          # stdlib-only Python helpers
-    templates/        # artifact skeletons
-    tests/            # unittest for the scripts
+    .gitignore
     evals/            # baseline / green / pressure trio
+    references/       # optional: on-demand depth (progressive disclosure)
+    scripts/          # optional: stdlib-only Python helpers
+    templates/        # optional: artifact skeletons
+    tests/            # optional: unittest for the scripts
+    hook/             # optional: companion Claude Code hook (clarify)
 ```
 
 ## Develop
 
-Each skill's scripts are Python 3 (stdlib only) and tested with `unittest`:
+Skill scripts are Python 3 (stdlib only). Skills that ship scripts have `unittest`
+tests:
 
 ```bash
 cd skills/<name> && python3 -m unittest discover -s tests
 ```
 
 New skills are built with **skill-builder**, which validates every skill against a
-hard gate (frontmatter, trigger-quality description, token budget, file layout,
-script compilation, link resolution, and a secret scan):
+hard gate: parseable frontmatter, a kebab-case `name` matching the directory, a
+trigger-quality description, SKILL.md at most 500 lines, `README.md`/`package.json`/`.gitignore`
+present, scripts that compile, relative links that resolve, and a secret scan:
 
 ```bash
 python3 skills/skill-builder/scripts/validate_skill.py skills/<name>

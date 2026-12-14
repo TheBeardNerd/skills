@@ -388,7 +388,7 @@ class SessionHandoffScriptTests(unittest.TestCase):
             "Google API key": "AIza" + "a" * 35,
             "Stripe secret key": "sk_live_" + "a" * 24,
             "JSON Web Token": "eyJ" + "a" * 20 + ".eyJ" + "b" * 20 + "." + "c" * 20,
-            "private key block": "-----BEGIN RSA PRIVATE KEY-----",
+            "private key block": "-----BEGIN RSA " + "PRIVATE KEY-----",
             "credentials in URL": "postgres://admin:hunter22@db.internal:5432/app",
         }
         for label, secret in samples.items():
