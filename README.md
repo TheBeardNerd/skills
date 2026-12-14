@@ -16,19 +16,37 @@ a README, a `package.json`, and an evals trio, plus whatever supporting files it
 
 ## Install
 
-Install any skill straight from this repo:
+Install any skill straight from this repo with the [`skills`](https://www.npmjs.com/package/skills)
+CLI (`TheBeardNerd/skills` works as shorthand for the URL):
 
 ```bash
+# See every skill in the repo
+npx skills add https://github.com/TheBeardNerd/skills --list
+
+# Install one (or several, space-separated)
 npx skills add https://github.com/TheBeardNerd/skills --skill <name>
 ```
 
-Skills install into the current project by default; add `-g` to install globally, or
-`-y` for a non-interactive install. Run with `--list` to see every skill in the repo.
-For example:
+Useful flags:
+
+| Flag | Effect |
+|------|--------|
+| *(none)* | Installs into the current project (the default scope). Also writes a `skills-lock.json` there. |
+| `-g` | Installs globally (user-level) instead, e.g. `~/.claude/skills/<name>`. |
+| `-a claude-code` | Targets Claude Code only, copying into `.claude/skills/<name>`. Without `-a`, the skill goes to `.agents/skills/<name>` and is symlinked into each detected agent. |
+| `-y` | Skips the prompts (non-interactive). |
+
+For example, to install skill-builder globally for Claude Code without prompts:
 
 ```bash
-npx skills add https://github.com/TheBeardNerd/skills --skill skill-builder
+npx skills add https://github.com/TheBeardNerd/skills --skill skill-builder -g -a claude-code -y
 ```
+
+**clarify's hook is not wired automatically.** The installer copies
+`hook/clarify-rule.md` along with the skill, but you add the `UserPromptSubmit` hook to
+your `settings.json` yourself. Point it at the installed copy, e.g.
+`cat ~/.claude/skills/clarify/hook/clarify-rule.md` for a global install. See
+[skills/clarify/hook/README.md](skills/clarify/hook/README.md).
 
 ## Repository layout
 

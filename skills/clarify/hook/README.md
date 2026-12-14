@@ -15,12 +15,18 @@ Add to `~/.claude/settings.json` under `hooks`:
     "hooks": [
       {
         "type": "command",
-        "command": "cat /Users/twc/Projects/skills/skills/clarify/hook/clarify-rule.md"
+        "command": "cat ~/.claude/skills/clarify/hook/clarify-rule.md"
       }
     ]
   }
 ]
 ```
+
+That path matches a global install
+(`npx skills add https://github.com/TheBeardNerd/skills --skill clarify -g -a claude-code`).
+For a project install, point it at `.claude/skills/clarify/hook/clarify-rule.md`
+(or `.agents/skills/clarify/hook/clarify-rule.md` if you installed without `-a`), or at
+this file in a local clone.
 
 The rule is intentionally short — it runs on *every* prompt, so keep its token
 cost minimal. Edit `clarify-rule.md` to tune the trigger sensitivity; no settings
