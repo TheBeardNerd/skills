@@ -7,4 +7,6 @@
 5. Check whether referenced files and blockers still exist, using project-relative paths by default.
 6. Run the commands in `How to Verify` and confirm the expected results before making changes.
 7. Read `What Didn't Work` before proposing an approach — do not retry abandoned approaches without new information.
-8. Start from `Immediate Next Steps` item 1 unless the user redirects.
+8. Treat `Unverified Assumptions` as open questions: confirm any you are about to rely on.
+9. If `Next session focus` is set and the user's request differs, follow the user.
+10. Start from `Immediate Next Steps` item 1 unless the user redirects.

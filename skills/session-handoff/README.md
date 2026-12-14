@@ -31,16 +31,17 @@ The agent will also proactively suggest creating a handoff after substantial wor
 
 ### Creating a Handoff
 
-The agent runs `create_handoff.py <slug>`, which scaffolds a timestamped markdown file at `.ai/handoffs/<timestamp>-<slug>.md` inside your project. The agent then fills in all required sections and validates the document before reporting back.
+The agent runs `create_handoff.py <slug> [--purpose "..."]`, which scaffolds a timestamped markdown file at `.ai/handoffs/<timestamp>-<slug>.md` inside your project. The agent then fills in all required sections and validates the document before reporting back.
 
 Handoff files contain:
 
 | Section | What goes here |
 |---------|---------------|
-| **Session Metadata** | Timestamp, project path, git branch, commit SHA, working-tree state (auto-captured) |
+| **Session Metadata** | Timestamp, project path, git branch, commit SHA, working-tree state, next-session focus (auto-captured) |
 | **Completed This Session** | What was finished, tested, or merged |
 | **Current State Summary** | One-paragraph status snapshot, including uncommitted work in progress |
 | **Important Context** | Architecture discoveries, blockers, constraints, environment requirements, user-stated preferences |
+| **Unverified Assumptions** | Beliefs not checked this session, with how to confirm each |
 | **What Didn't Work** | Failed approaches and why, so the next agent doesn't repeat them |
 | **Immediate Next Steps** | Ordered action items for the next agent |
 | **Suggested Skills** | Skills the next agent should invoke for the remaining work |
@@ -48,7 +49,7 @@ Handoff files contain:
 | **Decisions Made** | Key decisions and their rationale |
 | **Critical Files** | Project-relative paths to files that matter |
 
-`validate_handoff.py` checks that all sections are present, no `[TODO:]` placeholders remain, and no secrets (AWS keys, GitHub tokens, API keys) were accidentally included.
+`validate_handoff.py` checks that all sections are present, no `[TODO:]` placeholders remain, and no secrets were accidentally included. Known token formats (AWS, GitHub, OpenAI/Anthropic, Slack, Google, Stripe, JWTs, private keys, credentials in URLs) fail validation; `password=...`-style assignments produce a warning.
 
 ### Resuming a Handoff
 
@@ -56,6 +57,7 @@ The agent runs `list_handoffs.py` (newest first), reads the most relevant handof
 
 `check_staleness.py` flags:
 - Missing files referenced in Critical Files
+- Git drift: a different branch; HEAD ahead of, behind, or diverged from the handoff's commit; or that commit no longer exists (informational; does not affect the exit code)
 - Absolute paths (blocked by default; use `--allow-absolute-paths` to opt in)
 - Add `--fail-on-stale` to make CI/automation gates strict
 
